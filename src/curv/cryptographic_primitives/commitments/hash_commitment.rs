@@ -22,10 +22,17 @@ impl Commitment<BigInt> for HashCommitment {
         message: &BigInt,
         blinding_factor: &BigInt,
     ) -> BigInt {
+        let message_byte_len = ((message.bit_length() + 7) >> 3) as u64;
+        let blinding_factor_byte_len = ((blinding_factor.bit_length() + 7) >> 3) as u64;
+
         let mut digest = Sha3_256::new();
         let bytes_message: Vec<u8> = message.into();
+        //prepend the total byte length of message
+        digest.update(&message_byte_len.to_be_bytes());
         digest.update(&bytes_message);
         let bytes_blinding_factor: Vec<u8> = blinding_factor.into();
+        //prepend the total byte length of blinding factor
+        digest.update(&blinding_factor_byte_len.to_be_bytes());
         digest.update(&bytes_blinding_factor);
         BigInt::from(digest.finalize().as_ref())
     }
@@ -100,10 +107,20 @@ mod tests {
             &message,
             &BigInt::zero(),
         );
-        let message2: Vec<u8> = (&message).into();
-        digest.update(&message2);
-        let bytes_blinding_factor: Vec<u8> = (&BigInt::zero()).into();
+        let blinding_factor = BigInt::zero();
+
+        let message_byte_len = ((message.bit_length() + 7) >> 3) as u64;
+        let blinding_factor_byte_len = ((blinding_factor.bit_length() + 7) >> 3) as u64;
+
+        let bytes_message: Vec<u8> = (&message).into();
+        digest.update(&message_byte_len.to_be_bytes());
+        digest.update(&bytes_message);
+
+        let bytes_blinding_factor: Vec<u8> = (&blinding_factor).into();
+        digest.update(&blinding_factor_byte_len.to_be_bytes());
         digest.update(&bytes_blinding_factor);
+
+
         let hash_result = BigInt::from(digest.finalize().as_ref());
         assert_eq!(&commitment, &hash_result);
     }
